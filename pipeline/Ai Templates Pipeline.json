@@ -1,14 +1,14 @@
 {
 	"name": "Ai Templates Pipeline",
 	"properties": {
-		"description": "Runs the Ai Templates Dataflow and Populates the rise_templates table in PostGres",
+		"description": "Runs the Ai Templates Dataflow and Populates the rise_templates table in PostGres, then exports it to JSON",
 		"activities": [
 			{
-				"name": "Ai Templates",
+				"name": "Run Ai Templates Dataflow",
 				"type": "ExecuteDataFlow",
 				"dependsOn": [
 					{
-						"activity": "Execute Pipeline1",
+						"activity": "Clear Rise templates table",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -38,7 +38,7 @@
 				}
 			},
 			{
-				"name": "Execute Pipeline1",
+				"name": "Clear Rise templates table",
 				"type": "ExecutePipeline",
 				"dependsOn": [],
 				"policy": {
@@ -54,11 +54,11 @@
 				}
 			},
 			{
-				"name": "Export JSON",
+				"name": "Export templates to JSON",
 				"type": "Copy",
 				"dependsOn": [
 					{
-						"activity": "Ai Templates",
+						"activity": "Run Ai Templates Dataflow",
 						"dependencyConditions": [
 							"Succeeded"
 						]
