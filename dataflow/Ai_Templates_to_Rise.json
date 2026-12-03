@@ -1,7 +1,7 @@
 {
 	"name": "Ai_Templates_to_Rise",
 	"properties": {
-		"description": "Takes template objects produced by Ai tool and creates SCX-Builder JSON files for the Rise Database",
+		"description": "Takes template objects produced by Ai tool and creates SCX-Builder JSON file for the Rise Database",
 		"type": "MappingDataFlow",
 		"typeProperties": {
 			"sources": [
@@ -14,19 +14,70 @@
 				}
 			],
 			"sinks": [],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
+				},
+				{
+					"name": "derivedColumn2"
+				},
+				{
+					"name": "select1"
+				},
+				{
+					"name": "select2"
+				},
+				{
+					"name": "union1"
+				},
+				{
+					"name": "derivedColumn3"
+				},
+				{
+					"name": "sort1"
+				}
+			],
 			"scriptLines": [
+				"parameters{",
+				"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\")",
+				"}",
 				"source(output(",
 				"          template as string,",
 				"          signal as string,",
+				"          type_name as string,",
 				"          point_type as string",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     format: 'query',",
-				"     query: 'SELECT * FROM public.template_objects',",
+				"     query: 'SELECT * FROM public.template_objects\\nORDER BY template',",
 				"     store: 'postgres',",
-				"     isolationLevel: 'READ_UNCOMMITTED') ~> TemplateObjects"
+				"     isolationLevel: 'READ_UNCOMMITTED') ~> TemplateObjects",
+				"TemplateObjects derive(FullName = concat($TemplatePath,\".\",template,\".\",signal),",
+				"          TypeName = type_name) ~> derivedColumn1",
+				"TemplateObjects aggregate(groupBy(template),",
+				"     count = count()) ~> aggregate1",
+				"aggregate1 derive(FullName = concat($TemplatePath,\".\",template),",
+				"          TypeName = \"CTemplateInstance\") ~> derivedColumn2",
+				"derivedColumn2 select(mapColumn(",
+				"          FullName,",
+				"          TypeName",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"derivedColumn1 select(mapColumn(",
+				"          FullName,",
+				"          TypeName",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select2",
+				"select2, select1 union(byName: true)~> union1",
+				"sort1 derive(Properties = '{}',",
+				"          Aggregates = '{}') ~> derivedColumn3",
+				"union1 sort(asc(FullName, true)) ~> sort1"
 			]
 		}
 	}
