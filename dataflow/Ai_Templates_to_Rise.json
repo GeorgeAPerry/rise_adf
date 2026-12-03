@@ -13,31 +13,42 @@
 					"name": "TemplateObjects"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"linkedService": {
+						"referenceName": "AzurePostgreSql_postgres_DB",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sinkToDB"
+				}
+			],
 			"transformations": [
 				{
-					"name": "derivedColumn1"
+					"name": "objectColumns"
 				},
 				{
-					"name": "aggregate1"
+					"name": "aggregateInstance"
 				},
 				{
-					"name": "derivedColumn2"
+					"name": "instanceColumns"
 				},
 				{
-					"name": "select1"
+					"name": "selectInstance"
 				},
 				{
-					"name": "select2"
+					"name": "selectObjects"
 				},
 				{
-					"name": "union1"
+					"name": "unionInstanceWithObjects"
 				},
 				{
-					"name": "derivedColumn3"
+					"name": "addPropertiesAndAggregates"
 				},
 				{
-					"name": "sort1"
+					"name": "sortFullName"
+				},
+				{
+					"name": "alterRowUpsert"
 				}
 			],
 			"scriptLines": [
@@ -56,28 +67,42 @@
 				"     query: 'SELECT * FROM public.template_objects\\nORDER BY template',",
 				"     store: 'postgres',",
 				"     isolationLevel: 'READ_UNCOMMITTED') ~> TemplateObjects",
-				"TemplateObjects derive(FullName = concat($TemplatePath,\".\",template,\".\",signal),",
-				"          TypeName = type_name) ~> derivedColumn1",
+				"TemplateObjects derive(fullname = concat($TemplatePath,\".\",template,\".\",signal),",
+				"          typename = type_name) ~> objectColumns",
 				"TemplateObjects aggregate(groupBy(template),",
-				"     count = count()) ~> aggregate1",
-				"aggregate1 derive(FullName = concat($TemplatePath,\".\",template),",
-				"          TypeName = \"CTemplateInstance\") ~> derivedColumn2",
-				"derivedColumn2 select(mapColumn(",
-				"          FullName,",
-				"          TypeName",
+				"     count = count()) ~> aggregateInstance",
+				"aggregateInstance derive(fullname = concat($TemplatePath,\".\",template),",
+				"          typename = \"CTemplateInstance\") ~> instanceColumns",
+				"instanceColumns select(mapColumn(",
+				"          fullname,",
+				"          typename",
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
-				"     skipDuplicateMapOutputs: true) ~> select1",
-				"derivedColumn1 select(mapColumn(",
-				"          FullName,",
-				"          TypeName",
+				"     skipDuplicateMapOutputs: true) ~> selectInstance",
+				"objectColumns select(mapColumn(",
+				"          fullname,",
+				"          typename",
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
-				"     skipDuplicateMapOutputs: true) ~> select2",
-				"select2, select1 union(byName: true)~> union1",
-				"sort1 derive(Properties = '{}',",
-				"          Aggregates = '{}') ~> derivedColumn3",
-				"union1 sort(asc(FullName, true)) ~> sort1"
+				"     skipDuplicateMapOutputs: true) ~> selectObjects",
+				"selectObjects, selectInstance union(byName: true)~> unionInstanceWithObjects",
+				"sortFullName derive(properties = '{}',",
+				"          aggregates = '{}') ~> addPropertiesAndAggregates",
+				"unionInstanceWithObjects sort(asc(fullname, true)) ~> sortFullName",
+				"addPropertiesAndAggregates alterRow(upsertIf(true())) ~> alterRowUpsert",
+				"alterRowUpsert sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'table',",
+				"     tableName: 'rise_templates',",
+				"     schemaName: 'public',",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: true,",
+				"     keys:['fullname'],",
+				"     store: 'postgres',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkToDB"
 			]
 		}
 	}
