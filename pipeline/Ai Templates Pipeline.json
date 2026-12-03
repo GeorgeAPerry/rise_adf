@@ -1,11 +1,19 @@
 {
 	"name": "Ai Templates Pipeline",
 	"properties": {
+		"description": "Runs the Ai Templates Dataflow and Populates the rise_templates table in PostGres",
 		"activities": [
 			{
 				"name": "Ai Templates",
 				"type": "ExecuteDataFlow",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Execute Pipeline1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
 					"retry": 0,
@@ -28,6 +36,113 @@
 					},
 					"traceLevel": "Fine"
 				}
+			},
+			{
+				"name": "Execute Pipeline1",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "Clear PostGres Rise Templates Table",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			},
+			{
+				"name": "Export JSON",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Ai Templates",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzurePostgreSqlSource",
+						"query": "SELECT fullname, typename, properties, aggregates FROM rise_templates\nORDER BY fullname asc",
+						"partitionOption": "None",
+						"queryTimeout": "02:00:00"
+					},
+					"sink": {
+						"type": "JsonSink",
+						"storeSettings": {
+							"type": "AzureBlobStorageWriteSettings"
+						},
+						"formatSettings": {
+							"type": "JsonWriteSettings"
+						}
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"mappings": [
+							{
+								"source": {
+									"name": "fullname",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['FullName']"
+								}
+							},
+							{
+								"source": {
+									"name": "typename",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['TypeName']"
+								}
+							},
+							{
+								"source": {
+									"name": "properties",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['Properties']"
+								}
+							},
+							{
+								"source": {
+									"name": "aggregates",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['Aggregates']"
+								}
+							}
+						]
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "DS_POST_TEMPLATE_OBJECTS",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "DS_BLOB_ADF_EXPORT",
+						"type": "DatasetReference"
+					}
+				]
 			}
 		],
 		"annotations": []
