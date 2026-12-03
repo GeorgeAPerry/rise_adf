@@ -1,0 +1,40 @@
+{
+	"name": "DS_BLOB_TEMPLATE_OBJECTS",
+	"properties": {
+		"description": "Loads template objects produced by the Ai Excel tool.",
+		"linkedServiceName": {
+			"referenceName": "ls_risedevstorage01",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "BLOBS"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobStorageLocation",
+				"fileName": "Wastewater_Template_Signals_Updated 2026-12-02.csv",
+				"container": "adfingesttemplateobjects"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": [
+			{
+				"name": "Template",
+				"type": "String"
+			},
+			{
+				"name": "Signal",
+				"type": "String"
+			},
+			{
+				"name": "Point Type",
+				"type": "String"
+			}
+		]
+	}
+}
