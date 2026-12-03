@@ -1,0 +1,15 @@
+{
+	"name": "Ai_Templates_to_Rise",
+	"properties": {
+		"description": "Takes template objects produced by Ai tool and creates SCX-Builder JSON files for the Rise Database",
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [],
+			"sinks": [],
+			"transformations": [],
+			"scriptLines": [
+				""
+			]
+		}
+	}
+}
