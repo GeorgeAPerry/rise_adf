@@ -1,5 +1,5 @@
 {
-	"name": "pl Ingest template objects to Postgres",
+	"name": "Ingest template objects to Postgres",
 	"properties": {
 		"description": "Copies Template objects from CSV file into Postgres table.",
 		"activities": [
