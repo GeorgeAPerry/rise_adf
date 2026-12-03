@@ -1,0 +1,38 @@
+{
+	"name": "DS_POST_TEMPLATE_OBJECTS",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "AzurePostgreSql_postgres_DB",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "PostGres"
+		},
+		"annotations": [],
+		"type": "AzurePostgreSqlTable",
+		"schema": [
+			{
+				"name": "template",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "signal",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "point_type",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			}
+		],
+		"typeProperties": {
+			"schema": "public",
+			"table": "template_objects"
+		}
+	}
+}
