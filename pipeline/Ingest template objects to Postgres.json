@@ -63,6 +63,18 @@
 							},
 							{
 								"source": {
+									"name": "Type Name",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "type_name",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
 									"name": "Point Type",
 									"type": "String",
 									"physicalType": "String"
