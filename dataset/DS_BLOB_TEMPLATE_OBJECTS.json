@@ -34,6 +34,10 @@
 			{
 				"name": "Point Type",
 				"type": "String"
+			},
+			{
+				"name": "Type Name",
+				"type": "String"
 			}
 		]
 	}

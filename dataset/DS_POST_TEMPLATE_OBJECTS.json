@@ -24,6 +24,12 @@
 				"scale": 0
 			},
 			{
+				"name": "type_name",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
 				"name": "point_type",
 				"type": "text",
 				"precision": 0,
