@@ -972,7 +972,7 @@
 						"alterRowUpsert sink(allowSchemaDrift: true,",
 						"     validateSchema: false,",
 						"     format: 'table',",
-						"     tableName: 'rise_templates',",
+						"     tableName: 'rise_objects',",
 						"     schemaName: 'public',",
 						"     deletable: false,",
 						"     insertable: true,",
