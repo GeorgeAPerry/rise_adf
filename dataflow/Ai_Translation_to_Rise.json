@@ -27,12 +27,16 @@
 						"type": "LinkedServiceReference"
 					},
 					"name": "sinkToDB"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_risedevstorage01",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sink1"
 				}
 			],
 			"transformations": [
-				{
-					"name": "objectColumns"
-				},
 				{
 					"name": "aggregateInstance"
 				},
@@ -59,6 +63,25 @@
 				},
 				{
 					"name": "derivedColumn2"
+				},
+				{
+					"name": "join1",
+					"description": "Left outer join on 'derivedColumn1' and 'legacyObjects'"
+				},
+				{
+					"name": "split1"
+				},
+				{
+					"name": "derivedColumn3"
+				},
+				{
+					"name": "sort1"
+				},
+				{
+					"name": "derivedColAlarmSource"
+				},
+				{
+					"name": "derivedColStateDesc"
 				}
 			],
 			"scriptLines": [
@@ -93,18 +116,17 @@
 				"     isolationLevel: 'READ_UNCOMMITTED') ~> TranslationObjects",
 				"source(output(",
 				"          id as long,",
-				"          fullname as string,",
-				"          typename as string,",
+				"          legacy_Fullname as string,",
+				"          legacy_type as string,",
 				"          properties as string,",
 				"          aggregates as string",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     format: 'query',",
-				"     query: 'SELECT * FROM public.wwt_objects',",
+				"     query: 'SELECT id, fullname as \"legacy_Fullname\", typename as \"legacy_type\" , properties, aggregates FROM public.wwt_objects',",
 				"     store: 'postgres',",
 				"     isolationLevel: 'READ_UNCOMMITTED') ~> legacyObjects",
-				"derivedColumn1 derive(typename = type_name) ~> objectColumns",
 				"derivedColumn1 aggregate(groupBy(ParentName,",
 				"          template),",
 				"     count = count()) ~> aggregateInstance",
@@ -120,7 +142,7 @@
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true) ~> selectInstance",
-				"objectColumns select(mapColumn(",
+				"derivedColStateDesc select(mapColumn(",
 				"          fullname,",
 				"          typename,",
 				"          properties,",
@@ -135,6 +157,33 @@
 				"          typename = type_name) ~> derivedColumn1",
 				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": \"WWT_',toString(id),'\"',\r",
 				"'}'))) ~> derivedColumn2",
+				"derivedColumn1, derivedColumn2 join(legacy_scada == legacy_Fullname,",
+				"     joinType:'left',",
+				"     matchType:'exact',",
+				"     ignoreSpaces: false,",
+				"     broadcast: 'auto')~> join1",
+				"join1 split(upper(legacy_scada)==upper(legacy_Fullname),",
+				"     disjoint: false) ~> split1@(Matched, Unmatched)",
+				"split1@Unmatched derive(Comment = 'Object missing in WWT Database') ~> derivedColumn3",
+				"derivedColumn3 sort(asc(fullname, true)) ~> sort1",
+				"split1@Matched derive(properties = regexReplace(\r",
+				"    properties,\r",
+				"    '\"AlarmSource\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
+				"    '\"AlarmSource\": \"' + new_alarm_source + '\"'\r",
+				")) ~> derivedColAlarmSource",
+				"derivedColAlarmSource derive(properties = iif(\r",
+				"    !isNull(new_state0desc) && trim(new_state0desc) != '',\r",
+				"    regexReplace(\r",
+				"        regexReplace(\r",
+				"            properties,\r",
+				"            '\"State0Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
+				"            '\"State0Desc\": \"' + new_state0desc + '\"'\r",
+				"        ),\r",
+				"        '\"State1Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
+				"        '\"State1Desc\": \"' + new_state1desc + '\"'\r",
+				"    ),\r",
+				"    properties\r",
+				")) ~> derivedColStateDesc",
 				"alterRowUpsert sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     format: 'table',",
@@ -147,7 +196,18 @@
 				"     keys:['fullname'],",
 				"     store: 'postgres',",
 				"     skipDuplicateMapInputs: true,",
-				"     skipDuplicateMapOutputs: true) ~> sinkToDB"
+				"     skipDuplicateMapOutputs: true) ~> sinkToDB",
+				"sort1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'delimited',",
+				"     fileSystem: 'adfdiagnostics',",
+				"     columnDelimiter: ',',",
+				"     escapeChar: '\\\\',",
+				"     quoteChar: '\\\"',",
+				"     columnNamesAsHeader: false,",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     partitionBy('hash', 1)) ~> sink1"
 			]
 		}
 	}
