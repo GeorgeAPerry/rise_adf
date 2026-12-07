@@ -1,0 +1,154 @@
+{
+	"name": "Ai_Translation_to_Rise",
+	"properties": {
+		"description": "Takes translation objects produced by Ai tool and creates SCX-Builder JSON file for the Rise Database",
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"linkedService": {
+						"referenceName": "AzurePostgreSql_postgres_DB",
+						"type": "LinkedServiceReference"
+					},
+					"name": "TranslationObjects"
+				},
+				{
+					"linkedService": {
+						"referenceName": "AzurePostgreSql_postgres_DB",
+						"type": "LinkedServiceReference"
+					},
+					"name": "legacyObjects"
+				}
+			],
+			"sinks": [
+				{
+					"linkedService": {
+						"referenceName": "AzurePostgreSql_postgres_DB",
+						"type": "LinkedServiceReference"
+					},
+					"name": "sinkToDB"
+				}
+			],
+			"transformations": [
+				{
+					"name": "objectColumns"
+				},
+				{
+					"name": "aggregateInstance"
+				},
+				{
+					"name": "instanceColumns"
+				},
+				{
+					"name": "selectInstance"
+				},
+				{
+					"name": "selectObjects"
+				},
+				{
+					"name": "unionInstanceWithObjects"
+				},
+				{
+					"name": "sortFullName"
+				},
+				{
+					"name": "alterRowUpsert"
+				},
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "derivedColumn2"
+				}
+			],
+			"scriptLines": [
+				"parameters{",
+				"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\")",
+				"}",
+				"source(output(",
+				"          l1_river_basin as string,",
+				"          l2_catchment as string,",
+				"          l3_sub_catchment as string,",
+				"          l4_site_name as string,",
+				"          l5_process_group as string,",
+				"          l6_asset_l1 as string,",
+				"          l7_asset_l2 as string,",
+				"          l8_signal as string,",
+				"          site_fullname as string,",
+				"          fullname as string,",
+				"          type_desc as string,",
+				"          type_name as string,",
+				"          new_state0desc as string,",
+				"          new_state1desc as string,",
+				"          new_alarm_source as string,",
+				"          template as string,",
+				"          site_type as string,",
+				"          legacy_scada as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'query',",
+				"     query: 'SELECT * FROM public.translation\\nORDER BY fullname',",
+				"     store: 'postgres',",
+				"     isolationLevel: 'READ_UNCOMMITTED') ~> TranslationObjects",
+				"source(output(",
+				"          id as long,",
+				"          fullname as string,",
+				"          typename as string,",
+				"          properties as string,",
+				"          aggregates as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'query',",
+				"     query: 'SELECT * FROM public.wwt_objects',",
+				"     store: 'postgres',",
+				"     isolationLevel: 'READ_UNCOMMITTED') ~> legacyObjects",
+				"derivedColumn1 derive(typename = type_name) ~> objectColumns",
+				"derivedColumn1 aggregate(groupBy(ParentName,",
+				"          template),",
+				"     count = count()) ~> aggregateInstance",
+				"aggregateInstance derive(fullname = ParentName,",
+				"          typename = \"CTemplateInstance\",",
+				"          properties = concat('{\"TemplateID\":\"',$TemplatePath,\".\",template,'\"}'),",
+				"          aggregates = '{}') ~> instanceColumns",
+				"instanceColumns select(mapColumn(",
+				"          fullname,",
+				"          typename,",
+				"          properties,",
+				"          aggregates",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectInstance",
+				"objectColumns select(mapColumn(",
+				"          fullname,",
+				"          typename,",
+				"          properties,",
+				"          aggregates",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selectObjects",
+				"selectObjects, selectInstance union(byName: true)~> unionInstanceWithObjects",
+				"unionInstanceWithObjects sort(asc(fullname, true)) ~> sortFullName",
+				"sortFullName alterRow(upsertIf(true())) ~> alterRowUpsert",
+				"TranslationObjects derive(ParentName = left(fullname, length(fullname)-instr(reverse(fullname),\".\")),",
+				"          typename = type_name) ~> derivedColumn1",
+				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": \"WWT_',toString(id),'\"',\r",
+				"'}'))) ~> derivedColumn2",
+				"alterRowUpsert sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'table',",
+				"     tableName: 'rise_templates',",
+				"     schemaName: 'public',",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: true,",
+				"     keys:['fullname'],",
+				"     store: 'postgres',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> sinkToDB"
+			]
+		}
+	}
+}
