@@ -1,0 +1,282 @@
+{
+	"name": "Ingest translation to Postgres",
+	"properties": {
+		"activities": [
+			{
+				"name": "Copy translation data to Postgres",
+				"type": "Copy",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "DelimitedTextSource",
+						"storeSettings": {
+							"type": "AzureBlobStorageReadSettings",
+							"recursive": true,
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "DelimitedTextReadSettings"
+						}
+					},
+					"sink": {
+						"type": "AzurePostgreSqlSink",
+						"writeBatchSize": 1000000,
+						"writeBatchTimeout": "00:30:00",
+						"writeMethod": "CopyCommand"
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"mappings": [
+							{
+								"source": {
+									"name": "L1 River Basin",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l1_river_basin",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L2 Catchment",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l2_catchment",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L3 Sub Catchment",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l3_sub_catchment",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L4 Site Name",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l4_site_name",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L5 Process Group",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l5_process_group",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L6 Asset L1",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l6_asset_l1",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L7 Asset L2",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l7_asset_l2",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "L8 Signal",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "l8_signal",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "SiteFullName",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "site_fullname",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "FullName",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "fullname",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "Type Desc",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "type_desc",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "Type Name",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "type_name",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "New State0Desc",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "new_state0desc",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "New State1Desc",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "new_state1desc",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "New Alarm Source",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "new_alarm_source",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "Template",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "template",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "Site Type",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "site_type",
+									"type": "String",
+									"physicalType": "text"
+								}
+							},
+							{
+								"source": {
+									"name": "Legacy SCADA",
+									"type": "String",
+									"physicalType": "String"
+								},
+								"sink": {
+									"name": "legacy_scada",
+									"type": "String",
+									"physicalType": "text"
+								}
+							}
+						],
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "DS_BLOB_TRANSLATION",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "DS_POST_TRANSLATION",
+						"type": "DatasetReference"
+					}
+				]
+			}
+		],
+		"folder": {
+			"name": "Ingestion Pipelines"
+		},
+		"annotations": []
+	}
+}
