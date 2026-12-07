@@ -72,7 +72,7 @@
 				"TemplateObjects aggregate(groupBy(template),",
 				"     count = count()) ~> aggregateInstance",
 				"aggregateInstance derive(fullname = concat($TemplatePath,\".\",template),",
-				"          typename = \"CTemplateInstance\") ~> instanceColumns",
+				"          typename = \"CTemplate\") ~> instanceColumns",
 				"instanceColumns select(mapColumn(",
 				"          fullname,",
 				"          typename",
