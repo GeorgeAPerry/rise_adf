@@ -1,0 +1,99 @@
+{
+	"name": "DS_BLOB_TRANSLATION",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_risedevstorage01",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "BLOBS"
+		},
+		"annotations": [],
+		"type": "DelimitedText",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobStorageLocation",
+				"fileName": "Translation for ETL.csv",
+				"container": "adfingesttranslation"
+			},
+			"columnDelimiter": ",",
+			"escapeChar": "\\",
+			"firstRowAsHeader": true,
+			"quoteChar": "\""
+		},
+		"schema": [
+			{
+				"name": "L1 River Basin",
+				"type": "String"
+			},
+			{
+				"name": "L2 Catchment",
+				"type": "String"
+			},
+			{
+				"name": "L3 Sub Catchment",
+				"type": "String"
+			},
+			{
+				"name": "L4 Site Name",
+				"type": "String"
+			},
+			{
+				"name": "L5 Process Group",
+				"type": "String"
+			},
+			{
+				"name": "L6 Asset L1",
+				"type": "String"
+			},
+			{
+				"name": "L7 Asset L2",
+				"type": "String"
+			},
+			{
+				"name": "L8 Signal",
+				"type": "String"
+			},
+			{
+				"name": "SiteFullName",
+				"type": "String"
+			},
+			{
+				"name": "FullName",
+				"type": "String"
+			},
+			{
+				"name": "Type Desc",
+				"type": "String"
+			},
+			{
+				"name": "Type Name",
+				"type": "String"
+			},
+			{
+				"name": "New State0Desc",
+				"type": "String"
+			},
+			{
+				"name": "New State1Desc",
+				"type": "String"
+			},
+			{
+				"name": "New Alarm Source",
+				"type": "String"
+			},
+			{
+				"name": "Template",
+				"type": "String"
+			},
+			{
+				"name": "Site Type",
+				"type": "String"
+			},
+			{
+				"name": "Legacy SCADA",
+				"type": "String"
+			}
+		]
+	}
+}
