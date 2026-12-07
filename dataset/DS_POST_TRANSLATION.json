@@ -1,0 +1,128 @@
+{
+	"name": "DS_POST_TRANSLATION",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "AzurePostgreSql_postgres_DB",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "PostGres"
+		},
+		"annotations": [],
+		"type": "AzurePostgreSqlTable",
+		"schema": [
+			{
+				"name": "l1_river_basin",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l2_catchment",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l3_sub_catchment",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l4_site_name",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l5_process_group",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l6_asset_l1",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l7_asset_l2",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "l8_signal",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "site_fullname",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "fullname",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "type_desc",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "type_name",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "new_state0desc",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "new_state1desc",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "new_alarm_source",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "template",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "site_type",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			},
+			{
+				"name": "legacy_scada",
+				"type": "text",
+				"precision": 0,
+				"scale": 0
+			}
+		],
+		"typeProperties": {
+			"schema": "public",
+			"table": "translation"
+		}
+	}
+}
