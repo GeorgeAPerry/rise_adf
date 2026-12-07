@@ -255,6 +255,48 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/Clear PostGres Rise Templates Table')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "Delete GeoSCADA Rise Templates from Postgres",
+						"type": "Script",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"linkedServiceName": {
+							"referenceName": "AzurePostgreSql_postgres_DB",
+							"type": "LinkedServiceReference"
+						},
+						"typeProperties": {
+							"scripts": [
+								{
+									"type": "Query",
+									"text": "DELETE FROM public.rise_templates"
+								}
+							],
+							"scriptBlockExecutionTimeout": "02:00:00"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/AzurePostgreSql_postgres_DB')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/DS_BLOB_ADF_EXPORT')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -424,6 +466,55 @@
 					},
 					{
 						"name": "L4_Site_Name",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_risedevstorage01')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_BLOB_TEMPLATE_OBJECTS')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Loads template objects produced by the Ai Excel tool.",
+				"linkedServiceName": {
+					"referenceName": "ls_risedevstorage01",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "BLOBS"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "Wastewater_Template_Signals_Updated 2026-12-02.csv",
+						"container": "adfingesttemplateobjects"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": [
+					{
+						"name": "Template",
+						"type": "String"
+					},
+					{
+						"name": "Signal",
+						"type": "String"
+					},
+					{
+						"name": "Point Type",
+						"type": "String"
+					},
+					{
+						"name": "Type Name",
 						"type": "String"
 					}
 				]
@@ -1577,7 +1668,7 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/DS_POST_WASTE_MODEL_OFFICE')]",
+			"name": "[concat(parameters('factoryName'), '/DS_POST_TEMPLATE_OBJECTS')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
 			"properties": {
@@ -1592,13 +1683,25 @@
 				"type": "AzurePostgreSqlTable",
 				"schema": [
 					{
-						"name": "current_fullname",
+						"name": "template",
 						"type": "text",
 						"precision": 0,
 						"scale": 0
 					},
 					{
-						"name": "new_fullname",
+						"name": "signal",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "type_name",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "point_type",
 						"type": "text",
 						"precision": 0,
 						"scale": 0
@@ -1606,405 +1709,11 @@
 				],
 				"typeProperties": {
 					"schema": "public",
-					"table": "waste_model_office"
+					"table": "template_objects"
 				}
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/AzurePostgreSql_postgres_DB')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/DS_POST_WWT_Objects')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "AzurePostgreSql_postgres_DB",
-					"type": "LinkedServiceReference"
-				},
-				"folder": {
-					"name": "PostGres"
-				},
-				"annotations": [],
-				"type": "AzurePostgreSqlTable",
-				"schema": [
-					{
-						"name": "id",
-						"type": "bigint",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "fullname",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "typename",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "properties",
-						"type": "jsonb",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "aggregates",
-						"type": "jsonb",
-						"precision": 0,
-						"scale": 0
-					}
-				],
-				"typeProperties": {
-					"schema": "public",
-					"table": "wwt_objects"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzurePostgreSql_postgres_DB')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/WWT_Points_to_Rise')]",
-			"type": "Microsoft.DataFactory/factories/dataflows",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Draft Dataflow: If Geo SCADA fullname starts with any of the Source site names, replace the old site name with the new rise site name",
-				"type": "MappingDataFlow",
-				"typeProperties": {
-					"sources": [
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "GeoSCADAObjects"
-						},
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "SiteMapping"
-						},
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "PointMapping"
-						},
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "WasteModelOffice"
-						}
-					],
-					"sinks": [
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "SinkToDB"
-						},
-						{
-							"linkedService": {
-								"referenceName": "ls_risedevstorage01",
-								"type": "LinkedServiceReference"
-							},
-							"name": "sink1"
-						},
-						{
-							"linkedService": {
-								"referenceName": "ls_risedevstorage01",
-								"type": "LinkedServiceReference"
-							},
-							"name": "sink2"
-						},
-						{
-							"linkedService": {
-								"referenceName": "ls_risedevstorage01",
-								"type": "LinkedServiceReference"
-							},
-							"name": "sink3"
-						}
-					],
-					"transformations": [
-						{
-							"name": "BuildRiseNames"
-						},
-						{
-							"name": "ColumnsForOutput"
-						},
-						{
-							"name": "SortByFullname"
-						},
-						{
-							"name": "Upsert"
-						},
-						{
-							"name": "FindPointsMapping"
-						},
-						{
-							"name": "FinalRiseNames"
-						},
-						{
-							"name": "DebuggingFilter"
-						},
-						{
-							"name": "SitesInWasteModelOffice"
-						},
-						{
-							"name": "split1"
-						},
-						{
-							"name": "Split2"
-						},
-						{
-							"name": "derivedColumn1"
-						},
-						{
-							"name": "select1"
-						},
-						{
-							"name": "sort1"
-						},
-						{
-							"name": "derivedColumn2"
-						},
-						{
-							"name": "select2"
-						},
-						{
-							"name": "sort2"
-						},
-						{
-							"name": "window2"
-						},
-						{
-							"name": "filter1"
-						},
-						{
-							"name": "filter2"
-						},
-						{
-							"name": "select3"
-						}
-					],
-					"scriptLines": [
-						"source(output(",
-						"          id as long,",
-						"          fullname as string,",
-						"          typename as string,",
-						"          properties as string,",
-						"          aggregates as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT * FROM public.wwt_objects',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> GeoSCADAObjects",
-						"source(output(",
-						"          source_system as string,",
-						"          source_site_fullname as string,",
-						"          l1_catchment_or_region as string,",
-						"          l2_stw_catchment_or_hydraulic_system as string,",
-						"          l3_treatment_network_or_production as string,",
-						"          l4_site_name as string,",
-						"          rise_sitename as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT *,\\n       CONCAT_WS(\\'.\\',\\n           l1_catchment_or_region,\\n           l2_stw_catchment_or_hydraulic_system,\\n           l3_treatment_network_or_production,\\n           l4_site_name\\n       ) AS rise_sitename\\nFROM site_mapping\\nWHERE source_system = \\'WWT\\'',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> SiteMapping",
-						"source(output(",
-						"          legacy_scada as string,",
-						"          l4_site_name as string,",
-						"          l5_process_group as string,",
-						"          l6_asset_l1 as string,",
-						"          l7_asset_l2 as string,",
-						"          l8_signal as string,",
-						"          extracted_site as string,",
-						"          match_key as string,",
-						"          generalised_key as string,",
-						"          review_status as string,",
-						"          confirmed_l5_process_group as string,",
-						"          confirmed_l6_asset_l1 as string,",
-						"          confirmed_l7_asset_l2 as string,",
-						"          confirmed_l8_signal as string,",
-						"          point_type as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT * FROM public.legacy_scada_mapping',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> PointMapping",
-						"source(output(",
-						"          current_fullname as string,",
-						"          new_fullname as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT * FROM public.waste_model_office',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> WasteModelOffice",
-						"DebuggingFilter derive(point_shortname = split(fullname, '.')[size(split(fullname, '.'))],",
-						"          point_relativename = right(fullname, length(fullname) - length(current_fullname)-1)\r",
-						"/*right(fullname, length(fullname) - length(source_site_fullname)-1)*/,",
-						"          rise_relativename = iif(\r",
-						"    lower(l5_process_group) == 'unknown' ||\r",
-						"    lower(l6_asset_l1) == 'unknown' ||\r",
-						"    lower(l7_asset_l2) == 'unknown' ||\r",
-						"    lower(l8_signal) == 'unknown',\r",
-						"\r",
-						"    right(fullname, length(fullname) - length(current_fullname) - 1),\r",
-						"\r",
-						"    concatWS(\r",
-						"        '.',\r",
-						"        iif(isNull(l5_process_group), '', l5_process_group),\r",
-						"        iif(isNull(l6_asset_l1), '', l6_asset_l1),\r",
-						"        iif(isNull(l7_asset_l2), '', l7_asset_l2),\r",
-						"        iif(isNull(l8_signal), '', l8_signal)\r",
-						"    )\r",
-						")) ~> BuildRiseNames",
-						"filter2 select(mapColumn(",
-						"          fullname = rise_fullname,",
-						"          properties,",
-						"          typename,",
-						"          aggregates",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> ColumnsForOutput",
-						"ColumnsForOutput sort(asc(fullname, true)) ~> SortByFullname",
-						"SortByFullname alterRow(upsertIf(true())) ~> Upsert",
-						"SitesInWasteModelOffice, PointMapping join(fullname == legacy_scada,",
-						"     joinType:'outer',",
-						"     matchType:'exact',",
-						"     ignoreSpaces: false,",
-						"     broadcast: 'auto')~> FindPointsMapping",
-						"BuildRiseNames derive(rise_fullname = concat(new_fullname,'.', rise_relativename)) ~> FinalRiseNames",
-						"split1@Matched filter(/*fullname=='WESTERN.READING.BASINGSTOKE.Stoneyfield SPS.Analogue.Average Calculation' || fullname=='WESTERN.READING.BASINGSTOKE.Stoneyfield SPS.Communications.GPRS Signal Strength' */\r",
-						"true() /*enable this line to disable the filter*/) ~> DebuggingFilter",
-						"GeoSCADAObjects, WasteModelOffice join(startsWith(fullname, concat(current_fullname, '.')),",
-						"     joinType:'cross',",
-						"     matchType:'exact',",
-						"     ignoreSpaces: false,",
-						"     broadcast: 'auto')~> SitesInWasteModelOffice",
-						"FindPointsMapping split(fullname==legacy_scada,",
-						"     disjoint: false) ~> split1@(Matched, Unmatched)",
-						"split1@Unmatched split(isNull(legacy_scada),",
-						"     disjoint: false) ~> Split2@(MissingInWWTDB, MissingInMappingSheet)",
-						"Split2@MissingInWWTDB derive(Comment = 'Object Fullname has no matching legacy_scada name in the Points Mapping sheet') ~> derivedColumn1",
-						"derivedColumn1 select(mapColumn(",
-						"          id,",
-						"          fullname,",
-						"          typename,",
-						"          current_fullname,",
-						"          new_fullname,",
-						"          Comment",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> select1",
-						"select1 sort(asc(fullname, true)) ~> sort1",
-						"Split2@MissingInMappingSheet derive(Comment = 'Point missing in WWT Database') ~> derivedColumn2",
-						"derivedColumn2 select(mapColumn(",
-						"          legacy_scada,",
-						"          l4_site_name,",
-						"          l5_process_group,",
-						"          l6_asset_l1,",
-						"          l7_asset_l2,",
-						"          l8_signal,",
-						"          extracted_site,",
-						"          match_key,",
-						"          generalised_key,",
-						"          review_status,",
-						"          point_type,",
-						"          Comment",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> select2",
-						"select2 sort(asc(legacy_scada, true)) ~> sort2",
-						"FinalRiseNames window(over(rise_fullname),",
-						"     asc(legacy_scada, true),",
-						"     duplicate_row_number = rowNumber()) ~> window2",
-						"window2 filter(duplicate_row_number > 1) ~> filter1",
-						"window2 filter(duplicate_row_number == 1) ~> filter2",
-						"filter1 select(mapColumn(",
-						"          id,",
-						"          typename,",
-						"          legacy_scada,",
-						"          rise_fullname",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> select3",
-						"Upsert sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'table',",
-						"     tableName: 'rise_objects',",
-						"     schemaName: 'public',",
-						"     deletable: false,",
-						"     insertable: true,",
-						"     updateable: false,",
-						"     upsertable: true,",
-						"     keys:['fullname'],",
-						"     store: 'postgres',",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> SinkToDB",
-						"sort1 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'delimited',",
-						"     fileSystem: 'adfdiagnostics',",
-						"     columnDelimiter: ',',",
-						"     escapeChar: '\\\\',",
-						"     quoteChar: '\\\"',",
-						"     columnNamesAsHeader: true,",
-						"     partitionFileNames:[(concat(replace(toString(currentDate()),':',''),'_missing_legacy.csv'))],",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true,",
-						"     saveOrder: 1,",
-						"     partitionBy('hash', 1)) ~> sink1",
-						"sort2 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'delimited',",
-						"     fileSystem: 'adfdiagnostics',",
-						"     columnDelimiter: ',',",
-						"     escapeChar: '\\\\',",
-						"     quoteChar: '\\\"',",
-						"     columnNamesAsHeader: true,",
-						"     partitionFileNames:[(concat(replace(toString(currentDate()),':',''),'_missing_in_wwt.csv'))],",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true,",
-						"     partitionBy('hash', 1)) ~> sink2",
-						"select3 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'delimited',",
-						"     fileSystem: 'adfdiagnostics',",
-						"     columnDelimiter: ',',",
-						"     escapeChar: '\\\\',",
-						"     quoteChar: '\\\"',",
-						"     columnNamesAsHeader: true,",
-						"     partitionFileNames:[(concat(replace(toString(currentDate()),':',''),'_LegacyFullNamesWithDuplicateRiseNames.csv'))],",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true,",
-						"     partitionBy('hash', 1)) ~> sink3"
-					]
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzurePostgreSql_postgres_DB')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_risedevstorage01')]"
 			]
 		}
 	]
