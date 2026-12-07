@@ -1,0 +1,151 @@
+{
+	"name": "Ai Translation Pipeline",
+	"properties": {
+		"description": "Runs the Ai Translation Dataflow and Populates the rise_objects table in PostGres, then exports it to JSON",
+		"activities": [
+			{
+				"name": "Run Ai Translation Dataflow",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [
+					{
+						"activity": "Clear Rise objects table",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "Ai_Translation_to_Rise",
+						"type": "DataFlowReference",
+						"parameters": {
+							"TemplatePath": "\"~ Configuration.Templates.Asset Templates\""
+						}
+					},
+					"integrationRuntime": {
+						"referenceName": "AzureIR-ManagedVNet",
+						"type": "IntegrationRuntimeReference"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "Clear Rise objects table",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "Clear PostGres Rise Objects Table",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true
+				}
+			},
+			{
+				"name": "Export rise objects to JSON",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Run Ai Translation Dataflow",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzurePostgreSqlSource",
+						"query": "SELECT fullname, typename, properties, aggregates FROM rise_objects\nORDER BY fullname asc",
+						"partitionOption": "None",
+						"queryTimeout": "02:00:00"
+					},
+					"sink": {
+						"type": "JsonSink",
+						"storeSettings": {
+							"type": "AzureBlobStorageWriteSettings"
+						},
+						"formatSettings": {
+							"type": "JsonWriteSettings",
+							"filePattern": "arrayOfObjects"
+						}
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"mappings": [
+							{
+								"source": {
+									"name": "fullname",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['FullName']"
+								}
+							},
+							{
+								"source": {
+									"name": "typename",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['TypeName']"
+								}
+							},
+							{
+								"source": {
+									"name": "properties",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['Properties']"
+								}
+							},
+							{
+								"source": {
+									"name": "aggregates",
+									"type": "String"
+								},
+								"sink": {
+									"path": "$['Aggregates']"
+								}
+							}
+						]
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "DS_POST_RISE_Objects",
+						"type": "DatasetReference"
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "DS_BLOB_ADF_EXPORT",
+						"type": "DatasetReference"
+					}
+				]
+			}
+		],
+		"annotations": []
+	}
+}
