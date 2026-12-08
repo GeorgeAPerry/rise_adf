@@ -524,6 +524,110 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/DS_BLOB_TRANSLATION')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_risedevstorage01",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "BLOBS"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobStorageLocation",
+						"fileName": "Translation for ETL.csv",
+						"container": "adfingesttranslation"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": [
+					{
+						"name": "L1 River Basin",
+						"type": "String"
+					},
+					{
+						"name": "L2 Catchment",
+						"type": "String"
+					},
+					{
+						"name": "L3 Sub Catchment",
+						"type": "String"
+					},
+					{
+						"name": "L4 Site Name",
+						"type": "String"
+					},
+					{
+						"name": "L5 Process Group",
+						"type": "String"
+					},
+					{
+						"name": "L6 Asset L1",
+						"type": "String"
+					},
+					{
+						"name": "L7 Asset L2",
+						"type": "String"
+					},
+					{
+						"name": "L8 Signal",
+						"type": "String"
+					},
+					{
+						"name": "SiteFullName",
+						"type": "String"
+					},
+					{
+						"name": "FullName",
+						"type": "String"
+					},
+					{
+						"name": "Type Desc",
+						"type": "String"
+					},
+					{
+						"name": "Type Name",
+						"type": "String"
+					},
+					{
+						"name": "New State0Desc",
+						"type": "String"
+					},
+					{
+						"name": "New State1Desc",
+						"type": "String"
+					},
+					{
+						"name": "New Alarm Source",
+						"type": "String"
+					},
+					{
+						"name": "Template",
+						"type": "String"
+					},
+					{
+						"name": "Site Type",
+						"type": "String"
+					},
+					{
+						"name": "Legacy SCADA",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_risedevstorage01')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/DS_BLOB_WASTE_MODEL_OFFICE')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -1661,55 +1765,6 @@
 				"typeProperties": {
 					"schema": "public",
 					"table": "site_mapping"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/AzurePostgreSql_postgres_DB')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/DS_POST_TEMPLATE_OBJECTS')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "AzurePostgreSql_postgres_DB",
-					"type": "LinkedServiceReference"
-				},
-				"folder": {
-					"name": "PostGres"
-				},
-				"annotations": [],
-				"type": "AzurePostgreSqlTable",
-				"schema": [
-					{
-						"name": "template",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "signal",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "type_name",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "point_type",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					}
-				],
-				"typeProperties": {
-					"schema": "public",
-					"table": "template_objects"
 				}
 			},
 			"dependsOn": [

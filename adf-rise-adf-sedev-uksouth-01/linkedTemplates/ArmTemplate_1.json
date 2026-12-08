@@ -13,6 +13,184 @@
 	},
 	"resources": [
 		{
+			"name": "[concat(parameters('factoryName'), '/DS_POST_TEMPLATE_OBJECTS')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzurePostgreSql_postgres_DB",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "PostGres"
+				},
+				"annotations": [],
+				"type": "AzurePostgreSqlTable",
+				"schema": [
+					{
+						"name": "template",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "signal",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "type_name",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "point_type",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					}
+				],
+				"typeProperties": {
+					"schema": "public",
+					"table": "template_objects"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_POST_TRANSLATION')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "AzurePostgreSql_postgres_DB",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "PostGres"
+				},
+				"annotations": [],
+				"type": "AzurePostgreSqlTable",
+				"schema": [
+					{
+						"name": "l1_river_basin",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l2_catchment",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l3_sub_catchment",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l4_site_name",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l5_process_group",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l6_asset_l1",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l7_asset_l2",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "l8_signal",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "site_fullname",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "fullname",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "type_desc",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "type_name",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "new_state0desc",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "new_state1desc",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "new_alarm_source",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "template",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "site_type",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					},
+					{
+						"name": "legacy_scada",
+						"type": "text",
+						"precision": 0,
+						"scale": 0
+					}
+				],
+				"typeProperties": {
+					"schema": "public",
+					"table": "translation"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/DS_POST_WASTE_MODEL_OFFICE')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -207,6 +385,218 @@
 						"     store: 'postgres',",
 						"     skipDuplicateMapInputs: true,",
 						"     skipDuplicateMapOutputs: true) ~> sinkToDB"
+					]
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/Ai_Translation_to_Rise')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Takes translation objects produced by Ai tool and creates SCX-Builder JSON file for the Rise Database",
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"linkedService": {
+								"referenceName": "AzurePostgreSql_postgres_DB",
+								"type": "LinkedServiceReference"
+							},
+							"name": "TranslationObjects"
+						},
+						{
+							"linkedService": {
+								"referenceName": "AzurePostgreSql_postgres_DB",
+								"type": "LinkedServiceReference"
+							},
+							"name": "legacyObjects"
+						}
+					],
+					"sinks": [
+						{
+							"linkedService": {
+								"referenceName": "AzurePostgreSql_postgres_DB",
+								"type": "LinkedServiceReference"
+							},
+							"name": "sinkToDB"
+						},
+						{
+							"linkedService": {
+								"referenceName": "ls_risedevstorage01",
+								"type": "LinkedServiceReference"
+							},
+							"name": "sinkToCSV"
+						}
+					],
+					"transformations": [
+						{
+							"name": "aggregateInstance"
+						},
+						{
+							"name": "instanceColumns",
+							"description": "ParentName is now the Instance fullname. \nInject the Rise Template Name into the properties collection"
+						},
+						{
+							"name": "selectInstance"
+						},
+						{
+							"name": "selectFields"
+						},
+						{
+							"name": "unionCTemplateInstanceObjects",
+							"description": "Union of Signal rows with the CTemplateInstance row"
+						},
+						{
+							"name": "sortFullName",
+							"description": "Sorting rows on 'fullname'"
+						},
+						{
+							"name": "alterRowUpsert"
+						},
+						{
+							"name": "derivedColParentName"
+						},
+						{
+							"name": "derivedLegacyID",
+							"description": "Injects LegacyID into properties collection"
+						},
+						{
+							"name": "joinLegacy",
+							"description": "Left outer join on 'derivedColumn1' and 'legacyObjects'"
+						},
+						{
+							"name": "split1"
+						},
+						{
+							"name": "derivedComment"
+						},
+						{
+							"name": "sortRiseFullname"
+						},
+						{
+							"name": "derivedAlarmSource"
+						},
+						{
+							"name": "derivedStateDesc"
+						}
+					],
+					"scriptLines": [
+						"parameters{",
+						"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\"),",
+						"     LegacySystem as string (\"WWT_\")",
+						"}",
+						"source(output(",
+						"          l1_river_basin as string,",
+						"          l2_catchment as string,",
+						"          l3_sub_catchment as string,",
+						"          l4_site_name as string,",
+						"          l5_process_group as string,",
+						"          l6_asset_l1 as string,",
+						"          l7_asset_l2 as string,",
+						"          l8_signal as string,",
+						"          site_fullname as string,",
+						"          fullname as string,",
+						"          type_desc as string,",
+						"          type_name as string,",
+						"          new_state0desc as string,",
+						"          new_state1desc as string,",
+						"          new_alarm_source as string,",
+						"          template as string,",
+						"          site_type as string,",
+						"          legacy_scada as string",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     format: 'query',",
+						"     query: 'SELECT * FROM public.translation\\nORDER BY fullname',",
+						"     store: 'postgres',",
+						"     isolationLevel: 'READ_UNCOMMITTED') ~> TranslationObjects",
+						"source(output(",
+						"          id as long,",
+						"          legacy_Fullname as string,",
+						"          legacy_type as string,",
+						"          properties as string,",
+						"          aggregates as string",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     format: 'query',",
+						"     query: 'SELECT id, fullname as \"legacy_Fullname\", typename as \"legacy_type\" , properties, aggregates FROM public.wwt_objects',",
+						"     store: 'postgres',",
+						"     isolationLevel: 'READ_UNCOMMITTED') ~> legacyObjects",
+						"derivedColParentName aggregate(groupBy(ParentName,",
+						"          template),",
+						"     count = count()) ~> aggregateInstance",
+						"aggregateInstance derive(fullname = ParentName,",
+						"          typename = \"CTemplateInstance\",",
+						"          properties = /*Set the TemplateID to the fullname of the new RISE Template*/\r",
+						"concat('{\"TemplateID\":\"',$TemplatePath,\".\",template,'\"}'),",
+						"          aggregates = '{}') ~> instanceColumns",
+						"instanceColumns select(mapColumn(",
+						"          fullname,",
+						"          typename,",
+						"          properties,",
+						"          aggregates",
+						"     ),",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> selectInstance",
+						"derivedStateDesc select(mapColumn(",
+						"          fullname,",
+						"          typename,",
+						"          properties,",
+						"          aggregates",
+						"     ),",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> selectFields",
+						"selectFields, selectInstance union(byName: true)~> unionCTemplateInstanceObjects",
+						"unionCTemplateInstanceObjects sort(asc(fullname, true)) ~> sortFullName",
+						"sortFullName alterRow(upsertIf(true())) ~> alterRowUpsert",
+						"TranslationObjects derive(ParentName = left(fullname, length(fullname)-instr(reverse(fullname),\".\")),",
+						"          typename = type_name) ~> derivedColParentName",
+						"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": ',$LegacySystem,toString(id),'\"',\r",
+						"'}'))) ~> derivedLegacyID",
+						"TranslationObjects, derivedLegacyID join(legacy_scada == legacy_Fullname,",
+						"     joinType:'left',",
+						"     matchType:'exact',",
+						"     ignoreSpaces: false,",
+						"     broadcast: 'auto')~> joinLegacy",
+						"joinLegacy split(upper(legacy_scada)==upper(legacy_Fullname),",
+						"     disjoint: false) ~> split1@(Matched, Unmatched)",
+						"split1@Unmatched derive(Comment = 'Object missing in WWT Database') ~> derivedComment",
+						"derivedComment sort(asc(fullname, true)) ~> sortRiseFullname",
+						"split1@Matched derive(properties = regexReplace(\r",
+						"    properties,\r",
+						"    '\"AlarmSource\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
+						"    '\"AlarmSource\": \"' + new_alarm_source + '\"'\r",
+						"),",
+						"          typename = type_name) ~> derivedAlarmSource",
+						"derivedAlarmSource derive(properties = properties) ~> derivedStateDesc",
+						"alterRowUpsert sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     format: 'table',",
+						"     tableName: 'rise_objects',",
+						"     schemaName: 'public',",
+						"     deletable: false,",
+						"     insertable: true,",
+						"     updateable: false,",
+						"     upsertable: true,",
+						"     keys:['fullname'],",
+						"     store: 'postgres',",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> sinkToDB",
+						"sortRiseFullname sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     format: 'delimited',",
+						"     fileSystem: 'adfdiagnostics',",
+						"     columnDelimiter: ',',",
+						"     escapeChar: '\\\\',",
+						"     quoteChar: '\\\"',",
+						"     columnNamesAsHeader: false,",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     partitionBy('hash', 1)) ~> sinkToCSV"
 					]
 				}
 			},
@@ -549,456 +939,6 @@
 			"dependsOn": []
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/DS_BLOB_TRANSLATION')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_risedevstorage01",
-					"type": "LinkedServiceReference"
-				},
-				"folder": {
-					"name": "BLOBS"
-				},
-				"annotations": [],
-				"type": "DelimitedText",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobStorageLocation",
-						"fileName": "Translation for ETL.csv",
-						"container": "adfingesttranslation"
-					},
-					"columnDelimiter": ",",
-					"escapeChar": "\\",
-					"firstRowAsHeader": true,
-					"quoteChar": "\""
-				},
-				"schema": [
-					{
-						"name": "L1 River Basin",
-						"type": "String"
-					},
-					{
-						"name": "L2 Catchment",
-						"type": "String"
-					},
-					{
-						"name": "L3 Sub Catchment",
-						"type": "String"
-					},
-					{
-						"name": "L4 Site Name",
-						"type": "String"
-					},
-					{
-						"name": "L5 Process Group",
-						"type": "String"
-					},
-					{
-						"name": "L6 Asset L1",
-						"type": "String"
-					},
-					{
-						"name": "L7 Asset L2",
-						"type": "String"
-					},
-					{
-						"name": "L8 Signal",
-						"type": "String"
-					},
-					{
-						"name": "SiteFullName",
-						"type": "String"
-					},
-					{
-						"name": "FullName",
-						"type": "String"
-					},
-					{
-						"name": "Type Desc",
-						"type": "String"
-					},
-					{
-						"name": "Type Name",
-						"type": "String"
-					},
-					{
-						"name": "New State0Desc",
-						"type": "String"
-					},
-					{
-						"name": "New State1Desc",
-						"type": "String"
-					},
-					{
-						"name": "New Alarm Source",
-						"type": "String"
-					},
-					{
-						"name": "Template",
-						"type": "String"
-					},
-					{
-						"name": "Site Type",
-						"type": "String"
-					},
-					{
-						"name": "Legacy SCADA",
-						"type": "String"
-					}
-				]
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/DS_POST_TRANSLATION')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "AzurePostgreSql_postgres_DB",
-					"type": "LinkedServiceReference"
-				},
-				"folder": {
-					"name": "PostGres"
-				},
-				"annotations": [],
-				"type": "AzurePostgreSqlTable",
-				"schema": [
-					{
-						"name": "l1_river_basin",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l2_catchment",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l3_sub_catchment",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l4_site_name",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l5_process_group",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l6_asset_l1",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l7_asset_l2",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "l8_signal",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "site_fullname",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "fullname",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "type_desc",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "type_name",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "new_state0desc",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "new_state1desc",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "new_alarm_source",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "template",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "site_type",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					},
-					{
-						"name": "legacy_scada",
-						"type": "text",
-						"precision": 0,
-						"scale": 0
-					}
-				],
-				"typeProperties": {
-					"schema": "public",
-					"table": "translation"
-				}
-			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/Ai_Translation_to_Rise')]",
-			"type": "Microsoft.DataFactory/factories/dataflows",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Takes translation objects produced by Ai tool and creates SCX-Builder JSON file for the Rise Database",
-				"type": "MappingDataFlow",
-				"typeProperties": {
-					"sources": [
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "TranslationObjects"
-						},
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "legacyObjects"
-						}
-					],
-					"sinks": [
-						{
-							"linkedService": {
-								"referenceName": "AzurePostgreSql_postgres_DB",
-								"type": "LinkedServiceReference"
-							},
-							"name": "sinkToDB"
-						},
-						{
-							"linkedService": {
-								"referenceName": "ls_risedevstorage01",
-								"type": "LinkedServiceReference"
-							},
-							"name": "sink1"
-						}
-					],
-					"transformations": [
-						{
-							"name": "aggregateInstance"
-						},
-						{
-							"name": "instanceColumns"
-						},
-						{
-							"name": "selectInstance"
-						},
-						{
-							"name": "selectObjects"
-						},
-						{
-							"name": "unionInstanceWithObjects"
-						},
-						{
-							"name": "sortFullName"
-						},
-						{
-							"name": "alterRowUpsert"
-						},
-						{
-							"name": "derivedColumn1"
-						},
-						{
-							"name": "derivedColumn2"
-						},
-						{
-							"name": "join1",
-							"description": "Left outer join on 'derivedColumn1' and 'legacyObjects'"
-						},
-						{
-							"name": "split1"
-						},
-						{
-							"name": "derivedColumn3"
-						},
-						{
-							"name": "sort1"
-						},
-						{
-							"name": "derivedColAlarmSource"
-						},
-						{
-							"name": "derivedColStateDesc"
-						}
-					],
-					"scriptLines": [
-						"parameters{",
-						"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\")",
-						"}",
-						"source(output(",
-						"          l1_river_basin as string,",
-						"          l2_catchment as string,",
-						"          l3_sub_catchment as string,",
-						"          l4_site_name as string,",
-						"          l5_process_group as string,",
-						"          l6_asset_l1 as string,",
-						"          l7_asset_l2 as string,",
-						"          l8_signal as string,",
-						"          site_fullname as string,",
-						"          fullname as string,",
-						"          type_desc as string,",
-						"          type_name as string,",
-						"          new_state0desc as string,",
-						"          new_state1desc as string,",
-						"          new_alarm_source as string,",
-						"          template as string,",
-						"          site_type as string,",
-						"          legacy_scada as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT * FROM public.translation\\nORDER BY fullname',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> TranslationObjects",
-						"source(output(",
-						"          id as long,",
-						"          legacy_Fullname as string,",
-						"          legacy_type as string,",
-						"          properties as string,",
-						"          aggregates as string",
-						"     ),",
-						"     allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'query',",
-						"     query: 'SELECT id, fullname as \"legacy_Fullname\", typename as \"legacy_type\" , properties, aggregates FROM public.wwt_objects',",
-						"     store: 'postgres',",
-						"     isolationLevel: 'READ_UNCOMMITTED') ~> legacyObjects",
-						"derivedColumn1 aggregate(groupBy(ParentName,",
-						"          template),",
-						"     count = count()) ~> aggregateInstance",
-						"aggregateInstance derive(fullname = ParentName,",
-						"          typename = \"CTemplateInstance\",",
-						"          properties = concat('{\"TemplateID\":\"',$TemplatePath,\".\",template,'\"}'),",
-						"          aggregates = '{}') ~> instanceColumns",
-						"instanceColumns select(mapColumn(",
-						"          fullname,",
-						"          typename,",
-						"          properties,",
-						"          aggregates",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> selectInstance",
-						"derivedColStateDesc select(mapColumn(",
-						"          fullname,",
-						"          typename,",
-						"          properties,",
-						"          aggregates",
-						"     ),",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> selectObjects",
-						"selectObjects, selectInstance union(byName: true)~> unionInstanceWithObjects",
-						"unionInstanceWithObjects sort(asc(fullname, true)) ~> sortFullName",
-						"sortFullName alterRow(upsertIf(true())) ~> alterRowUpsert",
-						"TranslationObjects derive(ParentName = left(fullname, length(fullname)-instr(reverse(fullname),\".\")),",
-						"          typename = type_name) ~> derivedColumn1",
-						"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": \"WWT_',toString(id),'\"',\r",
-						"'}'))) ~> derivedColumn2",
-						"derivedColumn1, derivedColumn2 join(legacy_scada == legacy_Fullname,",
-						"     joinType:'left',",
-						"     matchType:'exact',",
-						"     ignoreSpaces: false,",
-						"     broadcast: 'auto')~> join1",
-						"join1 split(upper(legacy_scada)==upper(legacy_Fullname),",
-						"     disjoint: false) ~> split1@(Matched, Unmatched)",
-						"split1@Unmatched derive(Comment = 'Object missing in WWT Database') ~> derivedColumn3",
-						"derivedColumn3 sort(asc(fullname, true)) ~> sort1",
-						"split1@Matched derive(properties = regexReplace(\r",
-						"    properties,\r",
-						"    '\"AlarmSource\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
-						"    '\"AlarmSource\": \"' + new_alarm_source + '\"'\r",
-						")) ~> derivedColAlarmSource",
-						"derivedColAlarmSource derive(properties = iif(\r",
-						"    !isNull(new_state0desc) && trim(new_state0desc) != '',\r",
-						"    regexReplace(\r",
-						"        regexReplace(\r",
-						"            properties,\r",
-						"            '\"State0Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
-						"            '\"State0Desc\": \"' + new_state0desc + '\"'\r",
-						"        ),\r",
-						"        '\"State1Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
-						"        '\"State1Desc\": \"' + new_state1desc + '\"'\r",
-						"    ),\r",
-						"    properties\r",
-						")) ~> derivedColStateDesc",
-						"alterRowUpsert sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'table',",
-						"     tableName: 'rise_objects',",
-						"     schemaName: 'public',",
-						"     deletable: false,",
-						"     insertable: true,",
-						"     updateable: false,",
-						"     upsertable: true,",
-						"     keys:['fullname'],",
-						"     store: 'postgres',",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true) ~> sinkToDB",
-						"sort1 sink(allowSchemaDrift: true,",
-						"     validateSchema: false,",
-						"     format: 'delimited',",
-						"     fileSystem: 'adfdiagnostics',",
-						"     columnDelimiter: ',',",
-						"     escapeChar: '\\\\',",
-						"     quoteChar: '\\\"',",
-						"     columnNamesAsHeader: false,",
-						"     skipDuplicateMapInputs: true,",
-						"     skipDuplicateMapOutputs: true,",
-						"     partitionBy('hash', 1)) ~> sink1"
-					]
-				}
-			},
-			"dependsOn": []
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/Ai Templates Pipeline')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -1162,7 +1102,177 @@
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/dataflows/Ai_Templates_to_Rise')]"
+				"[concat(variables('factoryId'), '/dataflows/Ai_Templates_to_Rise')]",
+				"[concat(variables('factoryId'), '/datasets/DS_POST_TEMPLATE_OBJECTS')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/Ai Translation Pipeline')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Runs the Ai Translation Dataflow and Populates the rise_objects table in PostGres, then exports it to JSON",
+				"activities": [
+					{
+						"name": "Run Ai Translation Dataflow",
+						"type": "ExecuteDataFlow",
+						"dependsOn": [
+							{
+								"activity": "Clear Rise objects table",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataflow": {
+								"referenceName": "Ai_Translation_to_Rise",
+								"type": "DataFlowReference",
+								"parameters": {
+									"TemplatePath": "\"~ Configuration.Templates.Asset Templates\""
+								},
+								"datasetParameters": {
+									"TranslationObjects": {},
+									"legacyObjects": {},
+									"sinkToDB": {},
+									"sinkToCSV": {}
+								}
+							},
+							"staging": {},
+							"integrationRuntime": {
+								"referenceName": "AzureIR-ManagedVNet",
+								"type": "IntegrationRuntimeReference"
+							},
+							"traceLevel": "Fine"
+						}
+					},
+					{
+						"name": "Clear Rise objects table",
+						"type": "ExecutePipeline",
+						"dependsOn": [],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "Clear PostGres Rise Objects Table",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {}
+						}
+					},
+					{
+						"name": "Export rise objects to JSON",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "Run Ai Translation Dataflow",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzurePostgreSqlSource",
+								"query": "SELECT fullname, typename, properties, aggregates FROM rise_objects\nORDER BY fullname asc",
+								"partitionOption": "None",
+								"queryTimeout": "02:00:00"
+							},
+							"sink": {
+								"type": "JsonSink",
+								"storeSettings": {
+									"type": "AzureBlobStorageWriteSettings"
+								},
+								"formatSettings": {
+									"type": "JsonWriteSettings",
+									"filePattern": "arrayOfObjects"
+								}
+							},
+							"enableStaging": false,
+							"translator": {
+								"type": "TabularTranslator",
+								"mappings": [
+									{
+										"source": {
+											"name": "fullname",
+											"type": "String"
+										},
+										"sink": {
+											"path": "$['FullName']"
+										}
+									},
+									{
+										"source": {
+											"name": "typename",
+											"type": "String"
+										},
+										"sink": {
+											"path": "$['TypeName']"
+										}
+									},
+									{
+										"source": {
+											"name": "properties",
+											"type": "String"
+										},
+										"sink": {
+											"path": "$['Properties']"
+										}
+									},
+									{
+										"source": {
+											"name": "aggregates",
+											"type": "String"
+										},
+										"sink": {
+											"path": "$['Aggregates']"
+										}
+									}
+								]
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "DS_POST_RISE_Objects",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "DS_BLOB_ADF_EXPORT",
+								"type": "DatasetReference",
+								"parameters": {}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/dataflows/Ai_Translation_to_Rise')]"
 			]
 		},
 		{
@@ -1365,7 +1475,9 @@
 				},
 				"annotations": []
 			},
-			"dependsOn": []
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_POST_TEMPLATE_OBJECTS')]"
+			]
 		},
 		{
 			"name": "[concat(parameters('factoryName'), '/Ingest Point Mapping to Postgres')]",
@@ -2108,58 +2220,8 @@
 				},
 				"annotations": []
 			},
-			"dependsOn": []
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/WWT Migration Pipeline')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "WWT Points",
-						"type": "ExecuteDataFlow",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"dataflow": {
-								"referenceName": "WWT_Points_to_Rise",
-								"type": "DataFlowReference",
-								"parameters": {},
-								"datasetParameters": {
-									"GeoSCADAObjects": {},
-									"SiteMapping": {},
-									"PointMapping": {},
-									"WasteModelOffice": {},
-									"SinkToDB": {},
-									"sink1": {},
-									"sink2": {},
-									"sink3": {}
-								}
-							},
-							"staging": {},
-							"integrationRuntime": {
-								"referenceName": "AzureIR-ManagedVNet",
-								"type": "IntegrationRuntimeReference"
-							},
-							"traceLevel": "Fine"
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"annotations": []
-			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/dataflows/WWT_Points_to_Rise')]"
+				"[concat(variables('factoryId'), '/datasets/DS_POST_TEMPLATE_OBJECTS')]"
 			]
 		},
 		{
@@ -2451,28 +2513,19 @@
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/DS_BLOB_TRANSLATION')]",
 				"[concat(variables('factoryId'), '/datasets/DS_POST_TRANSLATION')]"
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/Ai Translation Pipeline')]",
+			"name": "[concat(parameters('factoryName'), '/WWT Migration Pipeline')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
 			"properties": {
-				"description": "Runs the Ai Translation Dataflow and Populates the rise_objects table in PostGres, then exports it to JSON",
 				"activities": [
 					{
-						"name": "Run Ai Translation Dataflow",
+						"name": "WWT Points",
 						"type": "ExecuteDataFlow",
-						"dependsOn": [
-							{
-								"activity": "Clear Rise objects table",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
+						"dependsOn": [],
 						"policy": {
 							"timeout": "0.12:00:00",
 							"retry": 0,
@@ -2483,16 +2536,18 @@
 						"userProperties": [],
 						"typeProperties": {
 							"dataflow": {
-								"referenceName": "Ai_Translation_to_Rise",
+								"referenceName": "WWT_Points_to_Rise",
 								"type": "DataFlowReference",
-								"parameters": {
-									"TemplatePath": "\"~ Configuration.Templates.Asset Templates\""
-								},
+								"parameters": {},
 								"datasetParameters": {
-									"TranslationObjects": {},
-									"legacyObjects": {},
-									"sinkToDB": {},
-									"sink1": {}
+									"GeoSCADAObjects": {},
+									"SiteMapping": {},
+									"PointMapping": {},
+									"WasteModelOffice": {},
+									"SinkToDB": {},
+									"sink1": {},
+									"sink2": {},
+									"sink3": {}
 								}
 							},
 							"staging": {},
@@ -2502,117 +2557,6 @@
 							},
 							"traceLevel": "Fine"
 						}
-					},
-					{
-						"name": "Clear Rise objects table",
-						"type": "ExecutePipeline",
-						"dependsOn": [],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "Clear PostGres Rise Objects Table",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {}
-						}
-					},
-					{
-						"name": "Export rise objects to JSON",
-						"type": "Copy",
-						"dependsOn": [
-							{
-								"activity": "Run Ai Translation Dataflow",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzurePostgreSqlSource",
-								"query": "SELECT fullname, typename, properties, aggregates FROM rise_objects\nORDER BY fullname asc",
-								"partitionOption": "None",
-								"queryTimeout": "02:00:00"
-							},
-							"sink": {
-								"type": "JsonSink",
-								"storeSettings": {
-									"type": "AzureBlobStorageWriteSettings"
-								},
-								"formatSettings": {
-									"type": "JsonWriteSettings",
-									"filePattern": "arrayOfObjects"
-								}
-							},
-							"enableStaging": false,
-							"translator": {
-								"type": "TabularTranslator",
-								"mappings": [
-									{
-										"source": {
-											"name": "fullname",
-											"type": "String"
-										},
-										"sink": {
-											"path": "$['FullName']"
-										}
-									},
-									{
-										"source": {
-											"name": "typename",
-											"type": "String"
-										},
-										"sink": {
-											"path": "$['TypeName']"
-										}
-									},
-									{
-										"source": {
-											"name": "properties",
-											"type": "String"
-										},
-										"sink": {
-											"path": "$['Properties']"
-										}
-									},
-									{
-										"source": {
-											"name": "aggregates",
-											"type": "String"
-										},
-										"sink": {
-											"path": "$['Aggregates']"
-										}
-									}
-								]
-							}
-						},
-						"inputs": [
-							{
-								"referenceName": "DS_POST_RISE_Objects",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						],
-						"outputs": [
-							{
-								"referenceName": "DS_BLOB_ADF_EXPORT",
-								"type": "DatasetReference",
-								"parameters": {}
-							}
-						]
 					}
 				],
 				"policy": {
@@ -2621,7 +2565,7 @@
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/dataflows/Ai_Translation_to_Rise')]"
+				"[concat(variables('factoryId'), '/dataflows/WWT_Points_to_Rise')]"
 			]
 		},
 		{
