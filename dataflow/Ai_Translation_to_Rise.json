@@ -33,7 +33,7 @@
 						"referenceName": "ls_risedevstorage01",
 						"type": "LinkedServiceReference"
 					},
-					"name": "sink1"
+					"name": "sinkToCSV"
 				}
 			],
 			"transformations": [
@@ -41,52 +41,57 @@
 					"name": "aggregateInstance"
 				},
 				{
-					"name": "instanceColumns"
+					"name": "instanceColumns",
+					"description": "ParentName is now the Instance fullname. \nInject the Rise Template Name into the properties collection"
 				},
 				{
 					"name": "selectInstance"
 				},
 				{
-					"name": "selectObjects"
+					"name": "selectFields"
 				},
 				{
-					"name": "unionInstanceWithObjects"
+					"name": "unionCTemplateInstanceObjects",
+					"description": "Union of Signal rows with the CTemplateInstance row"
 				},
 				{
-					"name": "sortFullName"
+					"name": "sortFullName",
+					"description": "Sorting rows on 'fullname'"
 				},
 				{
 					"name": "alterRowUpsert"
 				},
 				{
-					"name": "derivedColumn1"
+					"name": "derivedColParentName"
 				},
 				{
-					"name": "derivedColumn2"
+					"name": "derivedLegacyID",
+					"description": "Injects LegacyID into properties collection"
 				},
 				{
-					"name": "join1",
+					"name": "joinLegacy",
 					"description": "Left outer join on 'derivedColumn1' and 'legacyObjects'"
 				},
 				{
 					"name": "split1"
 				},
 				{
-					"name": "derivedColumn3"
+					"name": "derivedComment"
 				},
 				{
-					"name": "sort1"
+					"name": "sortRiseFullname"
 				},
 				{
-					"name": "derivedColAlarmSource"
+					"name": "derivedAlarmSource"
 				},
 				{
-					"name": "derivedColStateDesc"
+					"name": "derivedStateDesc"
 				}
 			],
 			"scriptLines": [
 				"parameters{",
-				"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\")",
+				"     TemplatePath as string (\"~ Configuration.Templates.Asset Templates\"),",
+				"     LegacySystem as string (\"WWT_\")",
 				"}",
 				"source(output(",
 				"          l1_river_basin as string,",
@@ -127,12 +132,13 @@
 				"     query: 'SELECT id, fullname as \"legacy_Fullname\", typename as \"legacy_type\" , properties, aggregates FROM public.wwt_objects',",
 				"     store: 'postgres',",
 				"     isolationLevel: 'READ_UNCOMMITTED') ~> legacyObjects",
-				"derivedColumn1 aggregate(groupBy(ParentName,",
+				"derivedColParentName aggregate(groupBy(ParentName,",
 				"          template),",
 				"     count = count()) ~> aggregateInstance",
 				"aggregateInstance derive(fullname = ParentName,",
 				"          typename = \"CTemplateInstance\",",
-				"          properties = concat('{\"TemplateID\":\"',$TemplatePath,\".\",template,'\"}'),",
+				"          properties = /*Set the TemplateID to the fullname of the new RISE Template*/\r",
+				"concat('{\"TemplateID\":\"',$TemplatePath,\".\",template,'\"}'),",
 				"          aggregates = '{}') ~> instanceColumns",
 				"instanceColumns select(mapColumn(",
 				"          fullname,",
@@ -142,48 +148,37 @@
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true) ~> selectInstance",
-				"derivedColStateDesc select(mapColumn(",
+				"derivedStateDesc select(mapColumn(",
 				"          fullname,",
-				"          typename,",
+				"          typename = split1@Matched@typename,",
 				"          properties,",
 				"          aggregates",
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
-				"     skipDuplicateMapOutputs: true) ~> selectObjects",
-				"selectObjects, selectInstance union(byName: true)~> unionInstanceWithObjects",
-				"unionInstanceWithObjects sort(asc(fullname, true)) ~> sortFullName",
+				"     skipDuplicateMapOutputs: true) ~> selectFields",
+				"selectFields, selectInstance union(byName: true)~> unionCTemplateInstanceObjects",
+				"unionCTemplateInstanceObjects sort(asc(fullname, true)) ~> sortFullName",
 				"sortFullName alterRow(upsertIf(true())) ~> alterRowUpsert",
 				"TranslationObjects derive(ParentName = left(fullname, length(fullname)-instr(reverse(fullname),\".\")),",
-				"          typename = type_name) ~> derivedColumn1",
-				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": \"WWT_',toString(id),'\"',\r",
-				"'}'))) ~> derivedColumn2",
-				"derivedColumn1, derivedColumn2 join(legacy_scada == legacy_Fullname,",
+				"          typename = type_name) ~> derivedColParentName",
+				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": ',$LegacySystem,toString(id),'\"',\r",
+				"'}'))) ~> derivedLegacyID",
+				"TranslationObjects, derivedLegacyID join(legacy_scada == legacy_Fullname,",
 				"     joinType:'left',",
 				"     matchType:'exact',",
 				"     ignoreSpaces: false,",
-				"     broadcast: 'auto')~> join1",
-				"join1 split(upper(legacy_scada)==upper(legacy_Fullname),",
+				"     broadcast: 'auto')~> joinLegacy",
+				"joinLegacy split(upper(legacy_scada)==upper(legacy_Fullname),",
 				"     disjoint: false) ~> split1@(Matched, Unmatched)",
-				"split1@Unmatched derive(Comment = 'Object missing in WWT Database') ~> derivedColumn3",
-				"derivedColumn3 sort(asc(fullname, true)) ~> sort1",
+				"split1@Unmatched derive(Comment = 'Object missing in WWT Database') ~> derivedComment",
+				"derivedComment sort(asc(fullname, true)) ~> sortRiseFullname",
 				"split1@Matched derive(properties = regexReplace(\r",
 				"    properties,\r",
 				"    '\"AlarmSource\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
 				"    '\"AlarmSource\": \"' + new_alarm_source + '\"'\r",
-				")) ~> derivedColAlarmSource",
-				"derivedColAlarmSource derive(properties = iif(\r",
-				"    !isNull(new_state0desc) && trim(new_state0desc) != '',\r",
-				"    regexReplace(\r",
-				"        regexReplace(\r",
-				"            properties,\r",
-				"            '\"State0Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
-				"            '\"State0Desc\": \"' + new_state0desc + '\"'\r",
-				"        ),\r",
-				"        '\"State1Desc\"\\\\s*:\\\\s*\"[^\"]*\"',\r",
-				"        '\"State1Desc\": \"' + new_state1desc + '\"'\r",
-				"    ),\r",
-				"    properties\r",
-				")) ~> derivedColStateDesc",
+				"),",
+				"          typename = type_name) ~> derivedAlarmSource",
+				"derivedAlarmSource derive(properties = properties) ~> derivedStateDesc",
 				"alterRowUpsert sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     format: 'table',",
@@ -197,7 +192,7 @@
 				"     store: 'postgres',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true) ~> sinkToDB",
-				"sort1 sink(allowSchemaDrift: true,",
+				"sortRiseFullname sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     format: 'delimited',",
 				"     fileSystem: 'adfdiagnostics',",
@@ -207,7 +202,7 @@
 				"     columnNamesAsHeader: false,",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     partitionBy('hash', 1)) ~> sink1"
+				"     partitionBy('hash', 1)) ~> sinkToCSV"
 			]
 		}
 	}
