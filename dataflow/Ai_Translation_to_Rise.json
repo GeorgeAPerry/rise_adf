@@ -150,7 +150,7 @@
 				"     skipDuplicateMapOutputs: true) ~> selectInstance",
 				"derivedStateDesc select(mapColumn(",
 				"          fullname,",
-				"          typename = split1@Matched@typename,",
+				"          typename,",
 				"          properties,",
 				"          aggregates",
 				"     ),",
