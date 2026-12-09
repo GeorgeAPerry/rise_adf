@@ -161,7 +161,7 @@
 				"sortFullName alterRow(upsertIf(true())) ~> alterRowUpsert",
 				"TranslationObjects derive(ParentName = left(fullname, length(fullname)-instr(reverse(fullname),\".\")),",
 				"          typename = type_name) ~> derivedColParentName",
-				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": ',$LegacySystem,toString(id),'\"',\r",
+				"legacyObjects derive(properties = concat(dropRight(properties,1),concat(',\"LegacyID\": \"',$LegacySystem,toString(id),'\"',\r",
 				"'}'))) ~> derivedLegacyID",
 				"TranslationObjects, derivedLegacyID join(legacy_scada == legacy_Fullname,",
 				"     joinType:'left',",
